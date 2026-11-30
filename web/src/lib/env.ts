@@ -9,6 +9,8 @@ const schema = z.object({
   SESSION_SECRET: z.string().min(32),
   REVALIDATE_SECRET: z.string().min(16),
   CONTENT_REVALIDATE_S: z.coerce.number().int().min(1).default(300),
+  EDUOS_LEAD_URL: z.url().optional(),
+  EDUOS_API_KEY: z.string().min(16).optional(),
   CONTENT_TIMEOUT_MS: z.coerce.number().int().min(500).default(4000),
 });
 export type Env = z.infer<typeof schema>;

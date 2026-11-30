@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { leadInputSchema } from "@/features/cms/types";
 import { limited } from "@/lib/rate-limit";
 import { clientIp, readJson, sameOrigin } from "@/lib/request";
+import { forwardToEduos } from "@/lib/eduos";
 import { odoo, OdooUnavailable } from "@/lib/odoo/client";
 
 const res = (status: number, body: Record<string, unknown>) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -19,7 +20,10 @@ export async function POST(req: NextRequest) {
     const r = await odoo<{ id: number; duplicate: boolean }>("/public/leads", {
       method: "POST", body: { ...parsed.data, referrer: req.headers.get("referer") ?? "" }, headers: { "X-Client-IP": ip },
     });
-    if (r.ok) return res(200, { ok: true });
+    if (r.ok) {
+      await forwardToEduos(parsed.data); // best-effort: never blocks or fails the visitor
+      return res(200, { ok: true });
+    }
     if (r.status === 429) return res(429, { ok: false, error: "rate_limited" });
     return res(r.status === 400 ? 400 : 502, { ok: false, error: r.status === 400 ? "validation" : "unavailable" });
   } catch (e) {
